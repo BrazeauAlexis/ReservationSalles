@@ -14,6 +14,7 @@ public class MenuConsole
     private readonly DepotDonnees _depot;
     private readonly SalleService _salleService;
     private readonly EmpruntService _empruntService;
+    private readonly DossierService _dossierService;
     private Etudiant _etudiant = null!;
 
     public MenuConsole(DepotDonnees depot)
@@ -21,6 +22,7 @@ public class MenuConsole
         _depot = depot;
         _salleService = new SalleService(depot);
         _empruntService = new EmpruntService(depot);
+        _dossierService = new DossierService(depot);
     }
 
     /// <summary>Point d'entrée de l'interface : boucle sur le menu jusqu'à ce que l'étudiant quitte.</summary>
@@ -49,7 +51,7 @@ public class MenuConsole
                     EmprunterEquipement();
                     break;
                 case "4":
-                    FonctionnaliteAVenir();
+                    GererDossier();
                     break;
                 case "0":
                     continuer = false;
@@ -86,11 +88,6 @@ public class MenuConsole
             }
             Console.WriteLine("Matricule introuvable. Essayez 2401001, 2401002 ou 2401003.");
         }
-    }
-
-    private static void FonctionnaliteAVenir()
-    {
-        Console.WriteLine("Cette fonctionnalité n'est pas encore disponible.");
     }
 
     // ----- Salles (diagrammes de séquence 1 et 2) -----
@@ -189,6 +186,60 @@ public class MenuConsole
         catch (InvalidOperationException ex)
         {
             Console.WriteLine($"Emprunt refusé : {ex.Message}");
+        }
+    }
+
+    // ----- Dossier de l'étudiant (diagramme de séquence 4) -----
+
+    /// <summary>Affiche les réservations et emprunts de l'étudiant, puis propose d'en annuler ou d'en retourner un.</summary>
+    private void GererDossier()
+    {
+        Console.WriteLine("--- Mes réservations ---");
+        List<Reservation> reservations = _dossierService.ObtenirReservations(_etudiant);
+        if (reservations.Count == 0)
+        {
+            Console.WriteLine("  Aucune réservation.");
+        }
+        foreach (Reservation reservation in reservations)
+        {
+            Console.WriteLine($"  {reservation}");
+        }
+
+        Console.WriteLine("--- Mes emprunts ---");
+        List<Emprunt> emprunts = _dossierService.ObtenirEmprunts(_etudiant);
+        if (emprunts.Count == 0)
+        {
+            Console.WriteLine("  Aucun emprunt.");
+        }
+        foreach (Emprunt emprunt in emprunts)
+        {
+            Console.WriteLine($"  {emprunt}");
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("1. Annuler une réservation");
+        Console.WriteLine("2. Retourner un équipement");
+        Console.WriteLine("0. Retour au menu");
+        string choix = Lire("Votre choix : ");
+
+        try
+        {
+            if (choix == "1")
+            {
+                int id = LireEntierPositif("Numéro de la réservation : ");
+                _dossierService.AnnulerReservation(_etudiant, id);
+                Console.WriteLine("Réservation annulée. La salle est de nouveau disponible.");
+            }
+            else if (choix == "2")
+            {
+                int id = LireEntierPositif("Numéro de l'emprunt : ");
+                _dossierService.RetournerEquipement(_etudiant, id);
+                Console.WriteLine("Retour enregistré. Merci!");
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.WriteLine($"Erreur : {ex.Message}");
         }
     }
 

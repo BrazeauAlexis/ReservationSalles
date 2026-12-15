@@ -9,6 +9,7 @@ namespace ReservationSalles.Services;
 /// </summary>
 public class SalleService
 {
+    // Règles fixées pour toutes les salles
     public static readonly TimeOnly HeureOuverture = new(8, 0);
     public static readonly TimeOnly HeureFermeture = new(22, 0);
     public static readonly TimeSpan DureeMaximale = TimeSpan.FromHours(3);
@@ -22,59 +23,72 @@ public class SalleService
 
     /// <summary>
     /// Retourne les salles assez grandes pour le groupe et libres pendant toute la plage demandée.
+    /// Lance une InvalidOperationException si la plage horaire ne respecte pas les règles.
     /// </summary>
-    /// <exception cref="InvalidOperationException">Si la plage horaire ne respecte pas les règles.</exception>
     public List<Salle> ObtenirSallesDisponibles(DateTime debut, DateTime fin, int nombrePersonnes)
     {
         ValiderPlageHoraire(debut, fin);
 
-        return _depot.Salles
-            .Where(salle => salle.Capacite >= nombrePersonnes)
-            .Where(salle => EstDisponible(salle, debut, fin))
-            .OrderBy(salle => salle.Capacite)
-            .ToList();
+        List<Salle> sallesLibres = new List<Salle>();
+        foreach (Salle salle in _depot.Salles)
+        {
+            // On garde seulement les salles assez grandes ET qui ne sont pas déjà réservées
+            if (salle.Capacite >= nombrePersonnes && EstDisponible(salle, debut, fin))
+            {
+                sallesLibres.Add(salle);
+            }
+        }
+        return sallesLibres;
     }
 
     /// <summary>
     /// Crée une réservation après avoir vérifié toutes les règles : salle existante,
     /// plage horaire valide, capacité suffisante et salle libre.
+    /// Si une règle n'est pas respectée, une InvalidOperationException explique pourquoi.
     /// </summary>
-    /// <returns>La réservation créée et ajoutée au dépôt.</returns>
-    /// <exception cref="InvalidOperationException">Avec la raison du refus si une règle n'est pas respectée.</exception>
     public Reservation ReserverSalle(Etudiant etudiant, string codeSalle, DateTime debut, DateTime fin, int nombrePersonnes)
     {
-        Salle salle = _depot.TrouverSalle(codeSalle)
-            ?? throw new InvalidOperationException($"La salle « {codeSalle} » n'existe pas.");
+        Salle? salle = _depot.TrouverSalle(codeSalle);
+        if (salle == null)
+        {
+            throw new InvalidOperationException($"La salle « {codeSalle} » n'existe pas.");
+        }
 
         ValiderPlageHoraire(debut, fin);
 
         if (nombrePersonnes > salle.Capacite)
         {
-            throw new InvalidOperationException(
-                $"La salle {salle.Code} accepte au maximum {salle.Capacite} personnes.");
+            throw new InvalidOperationException($"La salle {salle.Code} accepte au maximum {salle.Capacite} personnes.");
         }
         if (!EstDisponible(salle, debut, fin))
         {
-            throw new InvalidOperationException(
-                $"La salle {salle.Code} est déjà réservée pendant cette plage horaire.");
+            throw new InvalidOperationException($"La salle {salle.Code} est déjà réservée pendant cette plage horaire.");
         }
 
-        var reservation = new Reservation(_depot.GenererIdReservation(), etudiant, salle, debut, fin, nombrePersonnes);
+        // Toutes les règles sont respectées : on crée la réservation et on l'enregistre
+        int id = _depot.GenererIdReservation();
+        Reservation reservation = new Reservation(id, etudiant, salle, debut, fin, nombrePersonnes);
         _depot.Reservations.Add(reservation);
         return reservation;
     }
 
-    /// <summary>Vrai si aucune réservation active de la salle ne chevauche la plage.</summary>
+    /// <summary>Vrai si aucune réservation active de la salle ne chevauche la plage demandée.</summary>
     private bool EstDisponible(Salle salle, DateTime debut, DateTime fin)
     {
-        return !_depot.Reservations.Any(r => r.Salle == salle && r.Chevauche(debut, fin));
+        foreach (Reservation reservation in _depot.Reservations)
+        {
+            if (reservation.Salle == salle && reservation.Chevauche(debut, fin))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     /// <summary>
     /// Vérifie qu'une plage horaire est réservable : dans le futur, sur une seule journée,
     /// pendant les heures d'ouverture et d'au plus 3 heures.
     /// </summary>
-    /// <exception cref="InvalidOperationException">Avec un message expliquant la règle non respectée.</exception>
     private static void ValiderPlageHoraire(DateTime debut, DateTime fin)
     {
         if (fin <= debut)
@@ -89,10 +103,15 @@ public class SalleService
         {
             throw new InvalidOperationException("La réservation doit commencer et finir la même journée.");
         }
-        if (TimeOnly.FromDateTime(debut) < HeureOuverture || TimeOnly.FromDateTime(fin) > HeureFermeture)
+
+        // TimeOnly.FromDateTime garde seulement l'heure, sans la date
+        TimeOnly heureDebut = TimeOnly.FromDateTime(debut);
+        TimeOnly heureFin = TimeOnly.FromDateTime(fin);
+        if (heureDebut < HeureOuverture || heureFin > HeureFermeture)
         {
             throw new InvalidOperationException($"Les salles sont ouvertes de {HeureOuverture:HH:mm} à {HeureFermeture:HH:mm}.");
         }
+
         if (fin - debut > DureeMaximale)
         {
             throw new InvalidOperationException($"La durée maximale d'une réservation est de {DureeMaximale.TotalHours} heures.");
