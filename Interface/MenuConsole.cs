@@ -41,6 +41,8 @@ public class MenuConsole
                     ConsulterSallesDisponibles();
                     break;
                 case "2":
+                    ReserverSalle();
+                    break;
                 case "3":
                 case "4":
                     FonctionnaliteAVenir();
@@ -114,6 +116,31 @@ public class MenuConsole
         catch (InvalidOperationException ex)
         {
             Console.WriteLine($"Erreur : {ex.Message}");
+        }
+    }
+
+    /// <summary>Demande les informations de réservation et affiche la confirmation ou la raison du refus.</summary>
+    private void ReserverSalle()
+    {
+        Console.WriteLine("--- Réserver une salle ---");
+        foreach (Salle salle in _depot.Salles)
+        {
+            Console.WriteLine($"  {salle}");
+        }
+
+        string codeSalle = Lire("Code de la salle : ");
+        (DateTime debut, DateTime fin) = LirePlageHoraire();
+        int nombrePersonnes = LireEntierPositif("Nombre de personnes : ");
+
+        try
+        {
+            Reservation reservation = _salleService.ReserverSalle(_etudiant, codeSalle, debut, fin, nombrePersonnes);
+            Console.WriteLine("Réservation confirmée!");
+            Console.WriteLine($"  {reservation}");
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.WriteLine($"Réservation refusée : {ex.Message}");
         }
     }
 

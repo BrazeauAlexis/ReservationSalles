@@ -5,7 +5,7 @@ namespace ReservationSalles.Services;
 
 /// <summary>
 /// Règles d'affaires liées aux salles d'étude : recherche des salles libres
-/// (diagramme de séquence 1).
+/// (diagramme de séquence 1) et création des réservations (diagramme de séquence 2).
 /// </summary>
 public class SalleService
 {
@@ -33,6 +33,35 @@ public class SalleService
             .Where(salle => EstDisponible(salle, debut, fin))
             .OrderBy(salle => salle.Capacite)
             .ToList();
+    }
+
+    /// <summary>
+    /// Crée une réservation après avoir vérifié toutes les règles : salle existante,
+    /// plage horaire valide, capacité suffisante et salle libre.
+    /// </summary>
+    /// <returns>La réservation créée et ajoutée au dépôt.</returns>
+    /// <exception cref="InvalidOperationException">Avec la raison du refus si une règle n'est pas respectée.</exception>
+    public Reservation ReserverSalle(Etudiant etudiant, string codeSalle, DateTime debut, DateTime fin, int nombrePersonnes)
+    {
+        Salle salle = _depot.TrouverSalle(codeSalle)
+            ?? throw new InvalidOperationException($"La salle « {codeSalle} » n'existe pas.");
+
+        ValiderPlageHoraire(debut, fin);
+
+        if (nombrePersonnes > salle.Capacite)
+        {
+            throw new InvalidOperationException(
+                $"La salle {salle.Code} accepte au maximum {salle.Capacite} personnes.");
+        }
+        if (!EstDisponible(salle, debut, fin))
+        {
+            throw new InvalidOperationException(
+                $"La salle {salle.Code} est déjà réservée pendant cette plage horaire.");
+        }
+
+        var reservation = new Reservation(_depot.GenererIdReservation(), etudiant, salle, debut, fin, nombrePersonnes);
+        _depot.Reservations.Add(reservation);
+        return reservation;
     }
 
     /// <summary>Vrai si aucune réservation active de la salle ne chevauche la plage.</summary>
