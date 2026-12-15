@@ -1,6 +1,7 @@
 using System.Globalization;
 using ReservationSalles.Donnees;
 using ReservationSalles.Modeles;
+using ReservationSalles.Services;
 
 namespace ReservationSalles.Interface;
 
@@ -11,11 +12,13 @@ namespace ReservationSalles.Interface;
 public class MenuConsole
 {
     private readonly DepotDonnees _depot;
+    private readonly SalleService _salleService;
     private Etudiant _etudiant = null!;
 
     public MenuConsole(DepotDonnees depot)
     {
         _depot = depot;
+        _salleService = new SalleService(depot);
     }
 
     /// <summary>Point d'entrée de l'interface : boucle sur le menu jusqu'à ce que l'étudiant quitte.</summary>
@@ -35,6 +38,8 @@ public class MenuConsole
             switch (choix)
             {
                 case "1":
+                    ConsulterSallesDisponibles();
+                    break;
                 case "2":
                 case "3":
                 case "4":
@@ -80,6 +85,45 @@ public class MenuConsole
     private static void FonctionnaliteAVenir()
     {
         Console.WriteLine("Cette fonctionnalité n'est pas encore disponible.");
+    }
+
+    // ----- Salles (diagrammes de séquence 1 et 2) -----
+
+    /// <summary>Demande une plage horaire et un nombre de personnes, puis affiche les salles libres.</summary>
+    private void ConsulterSallesDisponibles()
+    {
+        Console.WriteLine("--- Salles disponibles ---");
+        (DateTime debut, DateTime fin) = LirePlageHoraire();
+        int nombrePersonnes = LireEntierPositif("Nombre de personnes : ");
+
+        try
+        {
+            List<Salle> salles = _salleService.ObtenirSallesDisponibles(debut, fin, nombrePersonnes);
+            if (salles.Count == 0)
+            {
+                Console.WriteLine("Aucune salle disponible pour cette plage horaire.");
+                return;
+            }
+
+            Console.WriteLine($"Salles libres le {debut:yyyy-MM-dd} de {debut:HH:mm} à {fin:HH:mm} :");
+            foreach (Salle salle in salles)
+            {
+                Console.WriteLine($"  {salle}");
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.WriteLine($"Erreur : {ex.Message}");
+        }
+    }
+
+    /// <summary>Lit une date, une heure de début et une heure de fin, puis les combine.</summary>
+    private static (DateTime Debut, DateTime Fin) LirePlageHoraire()
+    {
+        DateOnly date = LireDate("Date (AAAA-MM-JJ) : ");
+        TimeOnly heureDebut = LireHeure("Heure de début (HH:mm) : ");
+        TimeOnly heureFin = LireHeure("Heure de fin (HH:mm) : ");
+        return (date.ToDateTime(heureDebut), date.ToDateTime(heureFin));
     }
 
     // ----- Méthodes utilitaires de saisie, partagées par toutes les fonctionnalités -----
