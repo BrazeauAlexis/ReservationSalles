@@ -29,19 +29,40 @@ public class DepotDonnees
     /// <summary>Retourne l'étudiant correspondant au matricule, ou null s'il n'existe pas.</summary>
     public Etudiant? TrouverEtudiant(string matricule)
     {
-        return Etudiants.FirstOrDefault(e => e.Matricule == matricule);
+        foreach (Etudiant etudiant in Etudiants)
+        {
+            if (etudiant.Matricule == matricule)
+            {
+                return etudiant;
+            }
+        }
+        return null;
     }
 
-    /// <summary>Recherche une salle par son code, sans tenir compte des majuscules.</summary>
+    /// <summary>Recherche une salle par son code (« b-201 » trouve aussi « B-201 »).</summary>
     public Salle? TrouverSalle(string code)
     {
-        return Salles.FirstOrDefault(s => s.Code.Equals(code, StringComparison.OrdinalIgnoreCase));
+        foreach (Salle salle in Salles)
+        {
+            if (salle.Code.ToUpper() == code.ToUpper())
+            {
+                return salle;
+            }
+        }
+        return null;
     }
 
     /// <summary>Recherche un équipement par son code, sans tenir compte des majuscules.</summary>
     public Equipement? TrouverEquipement(string code)
     {
-        return Equipements.FirstOrDefault(e => e.Code.Equals(code, StringComparison.OrdinalIgnoreCase));
+        foreach (Equipement equipement in Equipements)
+        {
+            if (equipement.Code.ToUpper() == code.ToUpper())
+            {
+                return equipement;
+            }
+        }
+        return null;
     }
 
     /// <summary>
