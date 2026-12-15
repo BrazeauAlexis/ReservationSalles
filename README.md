@@ -71,10 +71,7 @@ Une réservation de démonstration existe déjà demain de 10 h à 12 h dans la 
 permet de tester la détection des conflits. Les données sont en mémoire et sont réinitialisées
 à chaque lancement.
 
-## Équipe
+## Auteur
 
-| Membre | Contribution |
-|---|---|
-| Alexis Brazeau | Base du projet, consultation et réservation des salles |
-| _Membre 2_ | Emprunt d'équipement |
-| _Membre 3_ | Dossier de l'étudiant, annulation et retour |
+Projet individuel réalisé par **Alexis Brazeau**. Chaque fonctionnalité a été développée sur sa
+propre branche puis intégrée à `main` par une Pull Request (voir [`docs/conception.md`](docs/conception.md)).

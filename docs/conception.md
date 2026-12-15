@@ -251,13 +251,14 @@ sequenceDiagram
     end
 ```
 
-## Répartition du travail
+## Plan de développement
 
-Chaque fonctionnalité est développée sur sa propre branche puis intégrée à `main` par une Pull Request.
+Projet individuel. Chaque fonctionnalité est développée sur sa propre branche puis intégrée
+à `main` par une Pull Request, dans l'ordre suivant :
 
-| Fonctionnalité | Diagrammes | Classe(s) | Branche | Responsable |
-|---|---|---|---|---|
-| Base du projet (modèles, données, menu) | Classes | `Modeles/*`, `DepotDonnees`, `MenuConsole` | `main` | Alexis Brazeau |
-| Consulter et réserver une salle | 1 et 2 | `SalleService` | `feature/reservation-salles` | Alexis Brazeau |
-| Emprunter un équipement | 3 | `EmpruntService` | `feature/emprunt-equipement` | _Membre 2_ |
-| Dossier, annulation et retour | 4 | `DossierService` | `feature/dossier-etudiant` | _Membre 3_ |
+| Fonctionnalité | Diagrammes | Classe(s) | Branche |
+|---|---|---|---|
+| Base du projet (modèles, données, menu) | Classes | `Modeles/*`, `DepotDonnees`, `MenuConsole` | `main` |
+| Consulter et réserver une salle | 1 et 2 | `SalleService` | `feature/reservation-salles` |
+| Emprunter un équipement | 3 | `EmpruntService` | `feature/emprunt-equipement` |
+| Dossier, annulation et retour | 4 | `DossierService` | `feature/dossier-etudiant` |
