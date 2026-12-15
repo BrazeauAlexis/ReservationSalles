@@ -29,6 +29,9 @@ public class Equipement
     /// <summary>Endroit où l'étudiant doit aller chercher et rapporter l'équipement.</summary>
     public LieuPret Lieu { get; }
 
+    /// <summary>Nom du lieu de prêt, prêt à afficher.</summary>
+    public string NomLieu => Lieu == LieuPret.Bibliotheque ? "Bibliothèque" : "Département technique";
+
     public Equipement(string code, string description, TypeEquipement type, LieuPret lieu)
     {
         Code = code;
@@ -37,5 +40,5 @@ public class Equipement
         Lieu = lieu;
     }
 
-    public override string ToString() => $"{Code} - {Description} ({Lieu})";
+    public override string ToString() => $"{Code} - {Description} ({NomLieu})";
 }
