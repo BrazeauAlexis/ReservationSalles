@@ -13,12 +13,14 @@ public class MenuConsole
 {
     private readonly DepotDonnees _depot;
     private readonly SalleService _salleService;
+    private readonly EmpruntService _empruntService;
     private Etudiant _etudiant = null!;
 
     public MenuConsole(DepotDonnees depot)
     {
         _depot = depot;
         _salleService = new SalleService(depot);
+        _empruntService = new EmpruntService(depot);
     }
 
     /// <summary>Point d'entrée de l'interface : boucle sur le menu jusqu'à ce que l'étudiant quitte.</summary>
@@ -44,6 +46,8 @@ public class MenuConsole
                     ReserverSalle();
                     break;
                 case "3":
+                    EmprunterEquipement();
+                    break;
                 case "4":
                     FonctionnaliteAVenir();
                     break;
@@ -141,6 +145,50 @@ public class MenuConsole
         catch (InvalidOperationException ex)
         {
             Console.WriteLine($"Réservation refusée : {ex.Message}");
+        }
+    }
+
+    // ----- Équipement (diagramme de séquence 3) -----
+
+    /// <summary>Affiche le matériel libre du type choisi, puis prête l'équipement sélectionné.</summary>
+    private void EmprunterEquipement()
+    {
+        Console.WriteLine("--- Emprunter un équipement ---");
+        Console.WriteLine("1. Ordinateur portable");
+        Console.WriteLine("2. Tablette");
+        TypeEquipement type;
+        while (true)
+        {
+            string choix = Lire("Type d'équipement : ");
+            if (choix == "1") { type = TypeEquipement.OrdinateurPortable; break; }
+            if (choix == "2") { type = TypeEquipement.Tablette; break; }
+            Console.WriteLine("Choix invalide.");
+        }
+
+        List<Equipement> disponibles = _empruntService.ObtenirEquipementsDisponibles(type);
+        if (disponibles.Count == 0)
+        {
+            Console.WriteLine("Aucun équipement de ce type n'est disponible pour le moment.");
+            return;
+        }
+
+        Console.WriteLine("Équipements disponibles :");
+        foreach (Equipement equipement in disponibles)
+        {
+            Console.WriteLine($"  {equipement}");
+        }
+
+        string code = Lire("Code de l'équipement : ");
+        try
+        {
+            Emprunt emprunt = _empruntService.EmprunterEquipement(_etudiant, code);
+            Console.WriteLine("Emprunt confirmé!");
+            Console.WriteLine($"  À récupérer : {emprunt.Equipement.NomLieu}");
+            Console.WriteLine($"  Retour prévu le {emprunt.DateRetourPrevue:yyyy-MM-dd}");
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.WriteLine($"Emprunt refusé : {ex.Message}");
         }
     }
 
