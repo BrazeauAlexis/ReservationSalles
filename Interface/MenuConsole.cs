@@ -1,0 +1,138 @@
+using System.Globalization;
+using ReservationSalles.Donnees;
+using ReservationSalles.Modeles;
+
+namespace ReservationSalles.Interface;
+
+/// <summary>
+/// Interface console : identifie l'étudiant, affiche le menu principal et
+/// transmet chaque choix au service approprié.
+/// </summary>
+public class MenuConsole
+{
+    private readonly DepotDonnees _depot;
+    private Etudiant _etudiant = null!;
+
+    public MenuConsole(DepotDonnees depot)
+    {
+        _depot = depot;
+    }
+
+    /// <summary>Point d'entrée de l'interface : boucle sur le menu jusqu'à ce que l'étudiant quitte.</summary>
+    public void Demarrer()
+    {
+        Console.WriteLine("=== Réservation de salles d'étude et d'équipement informatique ===");
+        _etudiant = Identifier();
+        Console.WriteLine($"Bienvenue, {_etudiant.Nom}!");
+
+        bool continuer = true;
+        while (continuer)
+        {
+            AfficherMenu();
+            string choix = Lire("Votre choix : ");
+            Console.WriteLine();
+
+            switch (choix)
+            {
+                case "1":
+                case "2":
+                case "3":
+                case "4":
+                    FonctionnaliteAVenir();
+                    break;
+                case "0":
+                    continuer = false;
+                    break;
+                default:
+                    Console.WriteLine("Choix invalide.");
+                    break;
+            }
+        }
+
+        Console.WriteLine("Au revoir!");
+    }
+
+    private static void AfficherMenu()
+    {
+        Console.WriteLine();
+        Console.WriteLine("1. Consulter les salles disponibles");
+        Console.WriteLine("2. Réserver une salle");
+        Console.WriteLine("3. Emprunter un équipement");
+        Console.WriteLine("4. Mes réservations et emprunts (annuler / retourner)");
+        Console.WriteLine("0. Quitter");
+    }
+
+    /// <summary>Demande le matricule jusqu'à ce qu'il corresponde à un étudiant connu.</summary>
+    private Etudiant Identifier()
+    {
+        while (true)
+        {
+            string matricule = Lire("Entrez votre matricule : ");
+            Etudiant? etudiant = _depot.TrouverEtudiant(matricule);
+            if (etudiant is not null)
+            {
+                return etudiant;
+            }
+            Console.WriteLine("Matricule introuvable. Essayez 2401001, 2401002 ou 2401003.");
+        }
+    }
+
+    private static void FonctionnaliteAVenir()
+    {
+        Console.WriteLine("Cette fonctionnalité n'est pas encore disponible.");
+    }
+
+    // ----- Méthodes utilitaires de saisie, partagées par toutes les fonctionnalités -----
+
+    /// <summary>Affiche une question et retourne la réponse (sans espaces superflus).</summary>
+    private static string Lire(string question)
+    {
+        Console.Write(question);
+        string? ligne = Console.ReadLine();
+        if (ligne is null)
+        {
+            // Fin de l'entrée standard (ex. entrée redirigée) : on quitte proprement.
+            Environment.Exit(0);
+        }
+        return ligne.Trim();
+    }
+
+    /// <summary>Redemande tant que la saisie n'est pas un entier strictement positif.</summary>
+    private static int LireEntierPositif(string question)
+    {
+        while (true)
+        {
+            if (int.TryParse(Lire(question), out int valeur) && valeur > 0)
+            {
+                return valeur;
+            }
+            Console.WriteLine("Veuillez entrer un nombre entier positif.");
+        }
+    }
+
+    /// <summary>Lit une date au format AAAA-MM-JJ.</summary>
+    private static DateOnly LireDate(string question)
+    {
+        while (true)
+        {
+            if (DateOnly.TryParseExact(Lire(question), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date))
+            {
+                return date;
+            }
+            Console.WriteLine("Format invalide. Exemple : 2026-12-16");
+        }
+    }
+
+    /// <summary>Lit une heure au format HH:mm (ex. 14:30).</summary>
+    private static TimeOnly LireHeure(string question)
+    {
+        while (true)
+        {
+            if (TimeOnly.TryParseExact(Lire(question), "H:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out TimeOnly heure))
+            {
+                return heure;
+            }
+            Console.WriteLine("Format invalide. Exemple : 14:30");
+        }
+    }
+}
